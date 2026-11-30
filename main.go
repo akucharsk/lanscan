@@ -9,13 +9,25 @@ import (
 	"io"
 	"os"
 	"os/signal"
+	"runtime/debug"
 	"strconv"
 	"strings"
 	"syscall"
 	"time"
 )
 
-var version = "1.0.0"
+// version is set at build time by the Makefile. Builds made with
+// `go install module@version` fall back to the module version.
+var version = "dev"
+
+func versionString() string {
+	if version == "dev" {
+		if bi, ok := debug.ReadBuildInfo(); ok && strings.HasPrefix(bi.Main.Version, "v") {
+			return strings.TrimPrefix(bi.Main.Version, "v")
+		}
+	}
+	return version
+}
 
 const usageText = `lanscan - discover devices on your local network
 
@@ -169,7 +181,7 @@ func main() {
 		fmt.Print(usageText)
 		return
 	case errors.Is(err, errVersion):
-		fmt.Println("lanscan", version)
+		fmt.Println("lanscan", versionString())
 		return
 	case err != nil:
 		fmt.Fprintf(os.Stderr, "lanscan: %v\nTry 'lanscan --help' for more information.\n", err)
